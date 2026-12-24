@@ -1,0 +1,24 @@
+package ru.raccoon.dto.response;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.time.OffsetDateTime;
+
+@Schema(description = "Карточка буровой скважины")
+public record BoreholeResponse(
+
+        @Schema(description = "Уникальный идентификатор скважины", example = "1")
+        Long boreholeId,
+
+        @Schema(description = "Код/номер скважины", example = "WELL-SARATOV-01")
+        String boreholeCode,
+
+        @Schema(description = "Название месторождения", example = "Степновское")
+        String fieldName,
+
+        @Schema(description = "Статус активности бурения", example = "true")
+        Boolean isActive,
+
+        @Schema(description = "Дата и время регистрации скважины", example = "2026-12-22T18:00:00Z")
+        OffsetDateTime createdAt
+) {}

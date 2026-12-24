@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Функция автоматической нарезки дневных партиций на N дней вперед -->
+    <changeSet logicalFilePath="2026-12-22--04-create-partition-manager-fn.xml"
+               id="20261222-04-create-partition-manager-fn" author="dev">
+        <sql splitStatements="false">
+            CREATE OR REPLACE FUNCTION create_drilling_telemetry_partitions(days_ahead INT DEFAULT 7)
+            RETURNS VOID
+            LANGUAGE plpgsql
+            AS $$
+            DECLARE
+            start_date DATE := CURRENT_DATE - INTERVAL '1 day';
+            end_date   DATE := CURRENT_DATE + (days_ahead || ' days')::INTERVAL;
+            curr_date  DATE := start_date;
+            part_name  TEXT;
+            range_from TIMESTAMPTZ;
+            range_to   TIMESTAMPTZ;
+            BEGIN
+            WHILE curr_date &lt;= end_date LOOP
+            part_name  := format('drilling_telemetry_y%sm%sd%s',
+            to_char(curr_date, 'YYYY'),
+            to_char(curr_date, 'MM'),
+            to_char(curr_date, 'DD'));
+            range_from := curr_date::TIMESTAMPTZ;
+            range_to   := (curr_date + INTERVAL '1 day')::TIMESTAMPTZ;
+
+            IF to_regclass(part_name) IS NULL THEN
+            EXECUTE format(
+            'CREATE TABLE %I PARTITION OF drilling_telemetry FOR VALUES FROM (%L) TO (%L)',
+            part_name,
+            range_from,
+            range_to
+            );
+            END IF;
+
+            curr_date := curr_date + INTERVAL '1 day';
+            END LOOP;
+            END;
+            $$;
+
+            -- Сразу создаем партиции на вчера, сегодня и 14 дней вперед
+            SELECT create_drilling_telemetry_partitions(14);
+        </sql>
+
+        <rollback>
+            <sql splitStatements="false">
+                DROP FUNCTION IF EXISTS create_drilling_telemetry_partitions(INT);
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

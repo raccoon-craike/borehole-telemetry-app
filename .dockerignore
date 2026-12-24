@@ -1,0 +1,28 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Контроль версий и CI/CD
+.git/
+.gitignore
+.github/
+.gitlab-ci.yml
+
+# Файлы IDE (IntelliJ IDEA, VS Code, Eclipse)
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# Файлы Docker (не нужны внутри контейнера)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Логи и временные файлы ОС
+*.log
+.DS_Store
+Thumbs.db

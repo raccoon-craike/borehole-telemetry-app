@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Создание родительской партиционированной таблицы и покрывающего индекса -->
+    <changeSet logicalFilePath="2026-12-22--03-partition-drilling-telemetry.xml"
+            id="20261222-03-create-partitioned-telemetry" author="dev">
+        <sql splitStatements="false">
+            -- Удаляем старую непартиционированную таблицу, если она была создана на этапе инициализации
+            DROP TABLE IF EXISTS drilling_telemetry CASCADE;
+
+            CREATE TABLE drilling_telemetry (
+            borehole_id BIGINT NOT NULL,
+            measured_at TIMESTAMP WITH TIME ZONE NOT NULL,
+            depth NUMERIC(10, 3) NOT NULL,
+            CONSTRAINT pk_drilling_telemetry PRIMARY KEY (borehole_id, measured_at),
+            CONSTRAINT fk_telemetry_borehole FOREIGN KEY (borehole_id) REFERENCES boreholes(borehole_id)
+            ) PARTITION BY RANGE (measured_at);
+
+            -- Покрывающий индекс автоматически наследуется всеми существующими и будущими партициями!
+            CREATE INDEX idx_telemetry_borehole_time
+            ON drilling_telemetry (borehole_id, measured_at DESC)
+            INCLUDE (depth);
+
+            -- Страховочная партиция для замеров, выходящих за пределы нарезанных дат
+            CREATE TABLE drilling_telemetry_default
+            PARTITION OF drilling_telemetry DEFAULT;
+        </sql>
+
+        <rollback>
+            <sql splitStatements="false">
+                DROP TABLE IF EXISTS drilling_telemetry CASCADE;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- 2. Создание таблицы телеметрии и индекса под borehole_id -->
+    <changeSet logicalFilePath="2026-12-22--02-create-drilling_telemetry-table-changeset.xml"
+               id="20261222-02-create-drilling_telemetry-table" author="dev">
+        <createTable tableName="drilling_telemetry" remarks="Посекундные замеры с буровой">
+            <column name="borehole_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_telemetry_borehole"
+                             references="boreholes(borehole_id)"/>
+            </column>
+            <column name="measured_at" type="TIMESTAMP WITH TIME ZONE" remarks="Время замера">
+                <constraints nullable="false"/>
+            </column>
+            <column name="depth" type="NUMERIC(10, 3)" remarks="Глубина забоя в метрах">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Составной первичный ключ -->
+        <addPrimaryKey tableName="drilling_telemetry"
+                       columnNames="borehole_id, measured_at"
+                       constraintName="pk_drilling_telemetry"/>
+
+        <!-- Покрывающий индекс для быстрого расчета дельты глубины (PostgreSQL / MS SQL) -->
+        <sql>
+            CREATE INDEX idx_telemetry_borehole_time
+            ON drilling_telemetry (borehole_id, measured_at DESC)
+            INCLUDE (depth);
+        </sql>
+        <rollback>
+            <dropIndex tableName="drilling_telemetry" indexName="idx_telemetry_borehole_time"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

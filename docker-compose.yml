@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:19-alpine
+    pull_policy: missing
+    container_name: drilling-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 2107
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d testdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - drilling-net
+
+  app:
+    image: borehole-telemetry-app:latest
+    pull_policy: never
+    container_name: drilling-telemetry-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?reWriteBatchedInserts=true
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: 2107
+    networks:
+      - drilling-net
+
+volumes:
+  pgdata:
+
+networks:
+  drilling-net:
+    driver: bridge
